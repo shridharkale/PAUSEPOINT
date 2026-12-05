@@ -11,11 +11,11 @@ Read this file, then do 'Next exact step'.
 - [x] Phase 1: Stabilize (remove India map, add zod, clean unused SVGs/links, author metadata, fix ESLint/Tailwind/JSX, shared responsive Navbar, tsc/lint/build)
 - [x] Phase 2: API hardening (think-strip + last balanced JSON, deterministic fallback, fixed reporting links, safe errors, prompt wrapping, rate limit/CORS, timeout/retry, evidence grounding, clean calibration examples)
 - [x] Phase 3: Demos (fix ?demo=<id> routing + scroll, precomputed schema-valid results for all 7 scenarios, "Demonstration result" label + "Run live AI analysis" button, UI flow check)
-- [ ] Phase 4: Differentiator (deterministic indicator engine in src/lib/indicators.ts + "Are you on a suspicious call right now?" guided tap-only mode)
+- [x] Phase 4: Differentiator (deterministic indicator engine in src/lib/indicators.ts + "Are you on a suspicious call right now?" guided tap-only mode)
 - [ ] Phase 5: Tests + Honest Docs (Vitest ~10 tests, rewrite README.md and BUILD_LOG.md)
 
 ## 3. Files Created/Changed/Deleted This Session
-- Created: `HANDOFF.md`, `src/components/Navbar.tsx`, `src/lib/analysis-utils.ts`, `src/lib/indicators.ts`, `src/lib/rate-limit.ts`, `src/lib/demo-results.ts`
+- Created: `HANDOFF.md`, `src/components/Navbar.tsx`, `src/lib/analysis-utils.ts`, `src/lib/indicators.ts`, `src/lib/rate-limit.ts`, `src/lib/demo-results.ts`, `src/components/DeterministicIndicators.tsx`, `src/components/SuspiciousCallMode.tsx`
 - Changed: `package.json`, `package-lock.json`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `src/app/safety/page.tsx`, `src/app/api/analyze/route.ts`, `src/lib/schemas.ts`, `src/lib/prompts.ts`, `src/components/PauseProtocol.tsx`, `src/components/SafetyGuidance.tsx`, `src/components/AnalysisResultDisplay.tsx`, `src/components/AnalyzeForm.tsx`, `README.md`
 - Deleted: `src/app/map/page.tsx`, `src/components/IndiaMap.tsx`, `src/lib/ncrb-data.ts`, `public/file.svg`, `public/globe.svg`, `public/next.svg`, `public/vercel.svg`, `public/window.svg`
 
@@ -24,20 +24,16 @@ Read this file, then do 'Next exact step'.
 - Phase 1 `npx tsc --noEmit`: exit 0 | `npm run lint`: exit 0 | `npm run build`: exit 0
 - Phase 2 `npx tsc --noEmit`: exit 0 | `npm run lint`: exit 0 | `npm run build`: exit 0
 - Phase 3 `npx tsc --noEmit`: exit 0 | `npm run lint`: exit 0 | `npm run build`: exit 0
-- `node .../scratch/probe.mjs` against `next start -p 3099`: exit 0
-  - `GET /?demo=<id>` -> 200 (`hasAnalyze=true`, `hasDemoCardHref=true`) for all 7 scenario IDs (`digital-arrest`, `fake-bank-kyc`, `fake-courier-fee`, `fake-job-payment`, `cloned-relative`, `legitimate-bank`, `ambiguous-personal`)
-  - `GET /safety` -> 200
-  - `POST /api/analyze` (empty) -> 400
-  - `POST /api/analyze` (fallback in sandbox) -> 200 (`riskLevel=HIGH CONCERN`, `source=rules-fallback`, `portal=https://cybercrime.gov.in`)
+- Phase 3 `next start -p 3099` probe (all 7 `/?demo=<id>`, `/safety`, `/api/analyze` 400 & fallback 200): exit 0
+- Phase 4 `npx tsc --noEmit`: exit 0 | `npm run lint`: exit 0 | `npm run build`: exit 0
 
 ## 5. Decisions Made
-- Changed hero demo links to `/?demo=<id>#analyze` and wrapped `<AnalyzeForm />` in `<Suspense>` for Next.js 16 `useSearchParams()` compatibility with `cacheComponents: true`.
-- Precomputed schema-valid, evidence-grounded demo results for all 7 scenarios in `src/lib/demo-results.ts` (zero external API required); clicking "Run live AI analysis" sends the same text to `/api/analyze`.
-- Updated `legitimate-bank` demo text to a genuine bank OTP alert ("Do not share this OTP with anyone") expecting `NO STRONG INDICATORS DETECTED`.
+- Added `DeterministicIndicators` panel side-by-side with `AnalysisResultDisplay` (`lg:grid-cols-12`) showing zero-AI pattern checks, URLs, shorteners, lookalike domains, UPI IDs, and phone numbers with explicit non-proof / no-DB-lookup disclaimer.
+- Added `SuspiciousCallMode` (`#call-check`) with 4 high-contrast, keyboard-accessible tap-only questions leading to a large verdict, hang-up script ("I will call the official number myself"), and STOP / VERIFY / GET HELP actions.
 
 ## 6. Known Issues / NOT RUN Items
-- Headless browser click-through of client JS hydration not run (server HTML + route queries + API fallback probed directly; Vitest unit tests pending in Phase 5).
-- Live NVIDIA NIM API round-trip NOT RUN inside sandbox (no outbound network in sandbox).
+- Live NVIDIA NIM API round-trip NOT RUN inside sandbox (no outbound network).
+- Vitest test suite and final README.md / BUILD_LOG.md rewrites pending in Phase 5.
 
 ## 7. NEXT EXACT STEP
-Execute Phase 4: display deterministic indicator breakdown (`src/lib/indicators.ts`) beside the AI analysis in `AnalyzeForm` / `AnalysisResultDisplay`, and implement "Are you on a suspicious call right now?" tap-only guided mode.
+Execute Phase 5: install Vitest, write ~10 focused tests, rewrite `README.md` and `BUILD_LOG.md` honestly, run `tsc`, `lint`, `build`, and `npm test`, update `HANDOFF.md`, and commit.

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const NAV_LINKS = [
+  { href: '/#call-check', label: 'Live Call Check', matchPath: null },
   { href: '/#analyze', label: 'Analyze', matchPath: null },
   { href: '/safety', label: 'Safety Guide', matchPath: '/safety' },
   { href: '/#protocol', label: 'Pause Protocol', matchPath: null },

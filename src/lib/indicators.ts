@@ -62,8 +62,14 @@ function dedupe(values: string[]): string[] {
 }
 
 function extractUrls(text: string): string[] {
-  const matches = text.match(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi) ?? [];
-  return dedupe(matches.map((u) => u.replace(/[.,;!?)]+$/, '')));
+  const withScheme = text.match(/https?:\/\/[^\s<>"{}|\\^`[\]]+/gi) ?? [];
+  // Also catch bare shortener or suspicious domain paths (e.g. bit.ly/abc, hdfc-kyc.net/verify)
+  const bareUrls =
+    text.match(
+      /(?<![@\w.-])(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|rb\.gy|is\.gd|cutt\.ly|shorturl\.at|tiny\.cc|ow\.ly|surl\.li)\/[^\s<>"{}|\\^`[\]]+/gi
+    ) ?? [];
+  const normalizedBare = bareUrls.map((u) => `https://${u}`);
+  return dedupe([...withScheme, ...normalizedBare].map((u) => u.replace(/[.,;!?)]+$/, '')));
 }
 
 function getHostname(rawUrl: string): string | null {

@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import AnalyzeForm from '@/components/AnalyzeForm';
 import PauseProtocol from '@/components/PauseProtocol';
+import SuspiciousCallMode from '@/components/SuspiciousCallMode';
 import { DEMO_SCENARIOS } from '@/lib/prompts';
 
 export default function HomePage() {
@@ -107,23 +108,36 @@ export default function HomePage() {
 
             {/* Primary CTA */}
             <div className="text-center animate-fade-in">
-              <a
-                href="#analyze"
-                className="inline-flex items-center gap-3 bg-amber-600 hover:bg-amber-500 text-black font-semibold py-4 px-8 rounded-xl text-lg transition-colors"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-                Analyze a Message Now
-              </a>
-              <p className="mt-3 text-sm text-zinc-500">Or scroll down to the analyzer below</p>
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                <a
+                  href="#analyze"
+                  className="inline-flex items-center gap-3 bg-amber-600 hover:bg-amber-500 text-black font-semibold py-4 px-8 rounded-xl text-lg transition-colors"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                  Analyze a Message Now
+                </a>
+                <a
+                  href="#call-check"
+                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-500 text-white font-semibold py-4 px-6 rounded-xl text-lg transition-colors"
+                >
+                  On a Suspicious Call Right Now?
+                </a>
+              </div>
+              <p className="mt-3 text-sm text-zinc-500">Or scroll down to the live call check or message analyzer below</p>
             </div>
           </div>
         </section>
 
+        {/* Active Suspicious Call Mode */}
+        <section className="py-12 px-4 sm:px-6 lg:px-8 bg-zinc-950/60 border-y border-zinc-800" aria-labelledby="call-check-heading">
+          <SuspiciousCallMode />
+        </section>
+
         {/* Analyzer Section */}
         <section id="analyze" className="py-16 px-4 sm:px-6 lg:px-8" aria-labelledby="analyze-heading">
-          <div className="max-w-4xl mx-auto">
+          <div className="max-w-6xl mx-auto">
             <Suspense fallback={<div className="card text-zinc-400 text-sm">Loading analyzer...</div>}>
               <AnalyzeForm />
             </Suspense>

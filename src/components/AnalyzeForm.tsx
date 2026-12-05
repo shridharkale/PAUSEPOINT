@@ -5,8 +5,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AnalysisResult, DemoScenario, MAX_CONTENT_LENGTH } from '@/lib/schemas';
 import { DEMO_SCENARIOS } from '@/lib/prompts';
 import { getDemoResult } from '@/lib/demo-results';
+import { extractIndicators } from '@/lib/indicators';
 import AnalysisResultDisplay from './AnalysisResultDisplay';
 import DemoScenarios from './DemoScenarios';
+import DeterministicIndicators from './DeterministicIndicators';
 
 export default function AnalyzeForm() {
   const router = useRouter();
@@ -104,8 +106,10 @@ export default function AnalyzeForm() {
     { value: 'other', label: 'Other' },
   ] as const;
 
+  const indicatorSummary = result && content.trim() ? extractIndicators(content) : null;
+
   return (
-    <section className="w-full max-w-4xl mx-auto space-y-6" aria-labelledby="analyze-heading">
+    <section className="w-full max-w-6xl mx-auto space-y-6" aria-labelledby="analyze-heading">
       <header>
         <h2 id="analyze-heading" className="text-2xl font-semibold text-white">
           Scam Intelligence Analysis
@@ -231,8 +235,19 @@ export default function AnalyzeForm() {
         </p>
       </form>
 
-      {/* Results */}
-      {result && <AnalysisResultDisplay result={result} />}
+      {/* Results + Deterministic Indicators Side-by-Side */}
+      {result && (
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7">
+            <AnalysisResultDisplay result={result} />
+          </div>
+          {indicatorSummary && (
+            <div className="lg:col-span-5">
+              <DeterministicIndicators summary={indicatorSummary} />
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }
