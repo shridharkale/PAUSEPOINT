@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, FormEvent, ChangeEvent } from 'react';
-import { AnalysisResult, DemoScenario } from '@/lib/schemas';
+import { AnalysisResult, DemoScenario, MAX_CONTENT_LENGTH } from '@/lib/schemas';
 import { DEMO_SCENARIOS } from '@/lib/prompts';
 import AnalysisResultDisplay from './AnalysisResultDisplay';
 import DemoScenarios from './DemoScenarios';
@@ -112,12 +112,13 @@ export default function AnalyzeForm() {
               ? `Analyzing: "${selectedDemo.title}" — edit or try your own message`
               : 'Paste a suspicious SMS, WhatsApp message, email, or call transcript here...'}
             rows={6}
+            maxLength={MAX_CONTENT_LENGTH}
             className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent resize-y min-h-[120px]"
             aria-describedby="content-hint"
             disabled={loading}
           />
           <div id="content-hint" className="absolute bottom-2 right-2 text-xs text-zinc-500">
-            {content.length}/10,000
+            {content.length}/{MAX_CONTENT_LENGTH.toLocaleString()}
           </div>
         </div>
 

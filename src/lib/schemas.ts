@@ -1,8 +1,18 @@
 import { z } from 'zod';
 
+export const MAX_CONTENT_LENGTH = 4000;
+
 // Request schema for scam analysis
 export const AnalyzeRequestSchema = z.object({
-  content: z.string().min(1, 'Message content is required').max(10000, 'Content too long (max 10,000 characters)'),
+  content: z
+    .string()
+    .transform((val) => val.trim())
+    .pipe(
+      z
+        .string()
+        .min(1, 'Message content is required')
+        .max(MAX_CONTENT_LENGTH, `Content too long (max ${MAX_CONTENT_LENGTH.toLocaleString()} characters)`)
+    ),
   contentType: z.enum(['sms', 'whatsapp', 'email', 'transcript', 'other']).default('other'),
   isDemo: z.boolean().optional(),
 });
@@ -34,9 +44,19 @@ export const ReportingGuidanceSchema = z.object({
   additional: z.array(z.string()).optional(),
 });
 
+export const RiskLevelSchema = z.enum([
+  'HIGH CONCERN',
+  'NEEDS VERIFICATION',
+  'NO STRONG INDICATORS DETECTED',
+]);
+
+export type RiskLevel = z.infer<typeof RiskLevelSchema>;
+
+export const AnalysisSourceSchema = z.enum(['nvidia-nim', 'rules-fallback', 'demo']);
+
 export const AnalysisResultSchema = z.object({
   assessment: z.string(),
-  riskLevel: z.enum(['HIGH CONCERN', 'NEEDS VERIFICATION', 'NO STRONG INDICATORS DETECTED']),
+  riskLevel: RiskLevelSchema,
   warningSigns: z.array(WarningSignSchema),
   evidence: z.array(z.string()),
   tactics: z.array(z.string()),
@@ -45,7 +65,9 @@ export const AnalysisResultSchema = z.object({
   pauseProtocol: PauseProtocolSchema,
   reportingGuidance: ReportingGuidanceSchema,
   isDemo: z.boolean().optional(),
+  source: AnalysisSourceSchema.optional(),
   analyzedAt: z.string().datetime().optional(),
+  requestId: z.string().optional(),
 });
 
 export type AnalysisResult = z.infer<typeof AnalysisResultSchema>;
@@ -57,7 +79,7 @@ export const DemoScenarioSchema = z.object({
   description: z.string(),
   content: z.string(),
   contentType: z.enum(['sms', 'whatsapp', 'email', 'transcript', 'other']),
-  expectedRiskLevel: z.enum(['HIGH CONCERN', 'NEEDS VERIFICATION', 'NO STRONG INDICATORS DETECTED']),
+  expectedRiskLevel: RiskLevelSchema,
   category: z.string(),
 });
 

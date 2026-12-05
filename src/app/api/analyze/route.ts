@@ -1,23 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AnalyzeRequestSchema, AnalysisResultSchema } from '@/lib/schemas';
 import { SYSTEM_PROMPT } from '@/lib/prompts';
+import {
+  extractLastBalancedJson,
+  groundEvidence,
+  sanitizeReportingGuidance,
+  wrapUntrustedMessage,
+} from '@/lib/analysis-utils';
+import { buildRulesFallbackResult } from '@/lib/indicators';
+import { checkRateLimit } from '@/lib/rate-limit';
 
-// Model configuration
+export const maxDuration = 60;
+
 const NIM_ENDPOINT = 'https://integrate.api.nvidia.com/v1/chat/completions';
 const MODEL_ID = 'nvidia/nemotron-3-ultra-550b-a55b';
-const REQUEST_TIMEOUT_MS = 30000;
-const MAX_RETRIES = 2;
-const RETRY_DELAY_MS = 1000;
+const REQUEST_TIMEOUT_MS = 25_000;
+const MAX_RETRIES = 1;
+const RETRY_DELAY_MS = 800;
 
-function getApiKey(): string {
-  const key = process.env.NVIDIA_API_KEY;
-  if (!key) {
-    throw new Error('NVIDIA_API_KEY not configured');
+function getClientIp(request: NextRequest): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) {
+    const first = forwarded.split(',')[0]?.trim();
+    if (first) return first;
   }
-  return key;
+  return request.headers.get('x-real-ip')?.trim() || 'unknown';
 }
 
 async function callNemotron(
+  apiKey: string,
   messages: { role: string; content: string }[]
 ): Promise<Response> {
   const controller = new AbortController();
@@ -28,8 +39,8 @@ async function callNemotron(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${getApiKey()}`,
-        'Accept': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+        Accept: 'application/json',
       },
       body: JSON.stringify({
         model: MODEL_ID,
@@ -38,8 +49,7 @@ async function callNemotron(
         top_p: 0.95,
         max_tokens: 4096,
         stream: false,
-        // Nemotron 3 Ultra uses reasoning_effort for thinking mode
-        reasoning_effort: 'medium',
+        reasoning_effort: 'low',
       }),
       signal: controller.signal,
     });
@@ -51,166 +61,160 @@ async function callNemotron(
     if (error instanceof Error && error.name === 'AbortError') {
       throw new Error('REQUEST_TIMEOUT');
     }
-    throw error;
+    throw new Error('UPSTREAM_NETWORK_ERROR');
   }
-}
-
-function extractJsonFromResponse(text: string): unknown {
-  // Try direct parse first
-  try {
-    return JSON.parse(text);
-  } catch {
-    // Try to extract JSON from markdown code blocks or reasoning content
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      try {
-        return JSON.parse(jsonMatch[0]);
-      } catch {
-        // Fall through
-      }
-    }
-    throw new Error('INVALID_MODEL_RESPONSE');
-  }
-}
-
-function buildAnalysisPrompt(userContent: string, contentType: string): string {
-  return `Analyze this ${contentType} message for scam manipulation tactics.
-
-MESSAGE CONTENT:
-"""
-${userContent}
-"""
-
-Provide your analysis as JSON per the system prompt schema.`;
 }
 
 export async function POST(request: NextRequest) {
   const requestId = crypto.randomUUID();
 
-  try {
-    // Parse and validate request
-    const body = await request.json();
-    const validation = AnalyzeRequestSchema.safeParse(body);
-
-    if (!validation.success) {
-      return NextResponse.json(
-        { error: 'Invalid request', code: 'VALIDATION_ERROR', details: validation.error.flatten() },
-        { status: 400 }
-      );
-    }
-
-    const { content, contentType, isDemo } = validation.data;
-
-    // For demo scenarios, we could return precomputed results for speed/reliability
-    // But for now, we run live analysis for everything (demos are labeled in response)
-    
-    const messages = [
-      { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: buildAnalysisPrompt(content, contentType) },
-    ];
-
-    // Call Nemotron with retries
-    let response: Response;
-    let lastError: Error | null = null;
-
-    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-      try {
-        response = await callNemotron(messages);
-        
-        if (response.status === 429) {
-          // Rate limited
-          if (attempt < MAX_RETRIES) {
-            await new Promise(r => setTimeout(r, RETRY_DELAY_MS * (attempt + 1)));
-            continue;
-          }
-          return NextResponse.json(
-            { error: 'AI service temporarily unavailable (rate limited). Please try again in a moment.', code: 'RATE_LIMITED' },
-            { status: 429 }
-          );
-        }
-
-        if (response.status === 401) {
-          return NextResponse.json(
-            { error: 'AI service authentication failed. Please contact administrator.', code: 'AUTH_ERROR' },
-            { status: 500 }
-          );
-        }
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(`API_ERROR_${response.status}: ${errorText}`);
-        }
-
-        const data = await response.json();
-        const modelContent = data.choices?.[0]?.message?.content;
-
-        if (!modelContent) {
-          throw new Error('EMPTY_MODEL_RESPONSE');
-        }
-
-        // Extract and validate JSON from model response
-        const parsed = extractJsonFromResponse(modelContent);
-        const resultValidation = AnalysisResultSchema.safeParse(parsed);
-
-        if (!resultValidation.success) {
-          console.error('Model response validation failed:', resultValidation.error);
-          throw new Error('INVALID_MODEL_RESPONSE');
-        }
-
-        const result = resultValidation.data;
-        
-        // Add metadata
-        return NextResponse.json({
-          ...result,
-          isDemo: isDemo ?? false,
-          analyzedAt: new Date().toISOString(),
-          requestId,
-        });
-
-      } catch (error) {
-        lastError = error instanceof Error ? error : new Error(String(error));
-        
-        if (lastError.message === 'REQUEST_TIMEOUT') {
-          if (attempt < MAX_RETRIES) continue;
-          return NextResponse.json(
-            { error: 'AI analysis timed out. Please try again.', code: 'TIMEOUT' },
-            { status: 504 }
-          );
-        }
-        
-        if (lastError.message === 'INVALID_MODEL_RESPONSE' || lastError.message === 'EMPTY_MODEL_RESPONSE') {
-          if (attempt < MAX_RETRIES) continue;
-        }
-        
-        // Don't retry on validation errors or auth errors
-        break;
+  // Per-IP rate limiting
+  const clientIp = getClientIp(request);
+  const rate = checkRateLimit(clientIp);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        error: 'Too many requests. Please wait a moment before analyzing another message.',
+        code: 'RATE_LIMITED',
+      },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(rate.retryAfterSeconds) },
       }
-    }
-
-    // All retries exhausted
-    console.error(`Analysis failed after ${MAX_RETRIES + 1} attempts:`, lastError);
-    return NextResponse.json(
-      { error: 'Analysis failed. Please try again.', code: 'ANALYSIS_FAILED', details: lastError?.message },
-      { status: 500 }
-    );
-
-  } catch (error) {
-    console.error('Analysis endpoint error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error', code: 'SERVER_ERROR' },
-      { status: 500 }
     );
   }
+
+  // Parse request JSON safely
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: 'Invalid JSON request body.', code: 'INVALID_JSON' },
+      { status: 400 }
+    );
+  }
+
+  // Validate request payload
+  const validation = AnalyzeRequestSchema.safeParse(body);
+  if (!validation.success) {
+    return NextResponse.json(
+      {
+        error: 'Invalid request parameters.',
+        code: 'VALIDATION_ERROR',
+        details: validation.error.flatten(),
+      },
+      { status: 400 }
+    );
+  }
+
+  const { content, contentType, isDemo } = validation.data;
+  const apiKey = process.env.NVIDIA_API_KEY?.trim();
+
+  // If API key is not configured, return deterministic rules-fallback (never 500)
+  if (!apiKey) {
+    return NextResponse.json(
+      buildRulesFallbackResult(content, contentType, isDemo ?? false, requestId)
+    );
+  }
+
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'user', content: wrapUntrustedMessage(content, contentType) },
+  ];
+
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const response = await callNemotron(apiKey, messages);
+
+      if (response.status === 401 || response.status === 403) {
+        break;
+      }
+
+      if (response.status === 429 || response.status >= 500) {
+        if (attempt < MAX_RETRIES) {
+          await new Promise((r) => setTimeout(r, RETRY_DELAY_MS * (attempt + 1)));
+          continue;
+        }
+        break;
+      }
+
+      if (!response.ok) {
+        break;
+      }
+
+      const data = (await response.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const modelContent = data?.choices?.[0]?.message?.content;
+
+      if (!modelContent || typeof modelContent !== 'string') {
+        if (attempt < MAX_RETRIES) continue;
+        break;
+      }
+
+      const rawParsed = extractLastBalancedJson(modelContent);
+      if (!rawParsed || typeof rawParsed !== 'object' || Array.isArray(rawParsed)) {
+        if (attempt < MAX_RETRIES) continue;
+        break;
+      }
+
+      // Enforce application-owned reporting guidance before schema validation
+      const sanitizedCandidate = {
+        ...(rawParsed as Record<string, unknown>),
+        reportingGuidance: sanitizeReportingGuidance(),
+      };
+
+      const resultValidation = AnalysisResultSchema.safeParse(sanitizedCandidate);
+      if (!resultValidation.success) {
+        if (attempt < MAX_RETRIES) continue;
+        break;
+      }
+
+      const grounded = groundEvidence(content, resultValidation.data);
+
+      return NextResponse.json({
+        ...grounded,
+        isDemo: isDemo ?? false,
+        source: 'nvidia-nim' as const,
+        analyzedAt: new Date().toISOString(),
+        requestId,
+      });
+    } catch {
+      if (attempt < MAX_RETRIES) {
+        continue;
+      }
+      break;
+    }
+  }
+
+  // Deterministic rules-based fallback on any model error, timeout, or invalid output
+  return NextResponse.json(
+    buildRulesFallbackResult(content, contentType, isDemo ?? false, requestId)
+  );
 }
 
-// Handle OPTIONS for CORS (if needed)
-export async function OPTIONS() {
+// Same-origin restricted CORS preflight
+export async function OPTIONS(request: NextRequest) {
+  const origin = request.headers.get('origin');
+  const allowedOrigin = request.nextUrl.origin;
+
+  if (origin && origin !== allowedOrigin) {
+    return new NextResponse(null, { status: 403 });
+  }
+
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    Vary: 'Origin',
+  };
+
+  if (origin === allowedOrigin) {
+    headers['Access-Control-Allow-Origin'] = allowedOrigin;
+  }
+
   return new NextResponse(null, {
     status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
+    headers,
   });
 }

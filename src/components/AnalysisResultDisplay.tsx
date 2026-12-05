@@ -1,6 +1,7 @@
 'use client';
 
 import { AnalysisResult } from '@/lib/schemas';
+import { OFFICIAL_PORTAL_URL } from '@/lib/analysis-utils';
 
 interface AnalysisResultDisplayProps {
   result: AnalysisResult;
@@ -35,11 +36,23 @@ export default function AnalysisResultDisplay({ result }: AnalysisResultDisplayP
             <span className="text-xs font-mono tracking-wider uppercase opacity-70">Risk Classification</span>
             <h3 className="text-xl font-bold mt-1">{result.riskLevel}</h3>
           </div>
-          {result.isDemo && (
-            <span className="px-2 py-0.5 bg-zinc-700 text-zinc-300 text-xs rounded font-mono">
-              DEMONSTRATION RESULT
-            </span>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {result.isDemo && (
+              <span className="px-2 py-0.5 bg-zinc-800 text-zinc-200 border border-zinc-600 text-xs rounded font-mono">
+                DEMONSTRATION RESULT
+              </span>
+            )}
+            {result.source === 'rules-fallback' && (
+              <span className="px-2 py-0.5 bg-amber-900/50 text-amber-200 border border-amber-700 text-xs rounded font-mono">
+                RULES FALLBACK (AI UNAVAILABLE)
+              </span>
+            )}
+            {result.source === 'nvidia-nim' && (
+              <span className="px-2 py-0.5 bg-blue-900/40 text-blue-200 border border-blue-700 text-xs rounded font-mono">
+                LIVE AI ANALYSIS
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -199,7 +212,9 @@ export default function AnalysisResultDisplay({ result }: AnalysisResultDisplayP
             </svg>
             <div>
               <p className="font-medium text-white">National Cyber Crime Helpline</p>
-              <p className="text-blue-300 font-mono text-lg">{result.reportingGuidance.helpline}</p>
+              <a href="tel:1930" className="text-blue-300 hover:underline font-mono text-lg">
+                1930 (National Cyber Crime Helpline)
+              </a>
             </div>
           </div>
           <div className="flex items-center gap-3 p-3 bg-zinc-800 rounded-lg border border-zinc-700">
@@ -208,19 +223,19 @@ export default function AnalysisResultDisplay({ result }: AnalysisResultDisplayP
             </svg>
             <div>
               <p className="font-medium text-white">Cyber Crime Reporting Portal</p>
-              <a href={result.reportingGuidance.portal} target="_blank" rel="noopener noreferrer" className="text-blue-300 hover:underline font-mono text-sm">
-                {result.reportingGuidance.portal}
+              <a href={OFFICIAL_PORTAL_URL} target="_blank" rel="noopener noreferrer" className="text-blue-300 hover:underline font-mono text-sm">
+                {OFFICIAL_PORTAL_URL}
               </a>
             </div>
           </div>
-          {result.reportingGuidance.additional?.map((item, idx) => (
-            <div key={idx} className="flex items-center gap-3 p-3 bg-zinc-800 rounded-lg border border-zinc-700">
-              <svg className="w-5 h-5 text-zinc-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-              </svg>
-              <p className="text-zinc-300 text-sm">{item}</p>
-            </div>
-          ))}
+          <div className="flex items-center gap-3 p-3 bg-zinc-800 rounded-lg border border-zinc-700">
+            <svg className="w-5 h-5 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M5 19h14a2 2 0 002-2l-7-12a2 2 0 00-3.464 0L3 17a2 2 0 002 2z" />
+            </svg>
+            <p className="text-zinc-200 text-sm">
+              <strong>Contact your bank immediately</strong> using the official number on your card or inside your banking app if you shared financial details or sent money.
+            </p>
+          </div>
         </div>
       </div>
 
