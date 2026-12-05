@@ -1,12 +1,19 @@
 'use client';
 
-import { useState, FormEvent, ChangeEvent } from 'react';
+import { useState, useEffect, FormEvent, ChangeEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { AnalysisResult, DemoScenario, MAX_CONTENT_LENGTH } from '@/lib/schemas';
 import { DEMO_SCENARIOS } from '@/lib/prompts';
+import { getDemoResult } from '@/lib/demo-results';
 import AnalysisResultDisplay from './AnalysisResultDisplay';
 import DemoScenarios from './DemoScenarios';
 
 export default function AnalyzeForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const demoParam = searchParams.get('demo');
+
+  const [prevDemoParam, setPrevDemoParam] = useState<string | null>(null);
   const [content, setContent] = useState('');
   const [contentType, setContentType] = useState<'sms' | 'whatsapp' | 'email' | 'transcript' | 'other'>('other');
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -14,25 +21,44 @@ export default function AnalyzeForm() {
   const [error, setError] = useState<string | null>(null);
   const [selectedDemo, setSelectedDemo] = useState<DemoScenario | null>(null);
 
+  if (demoParam !== prevDemoParam) {
+    setPrevDemoParam(demoParam);
+    const matched = demoParam ? DEMO_SCENARIOS.find((s) => s.id === demoParam) : undefined;
+    if (matched) {
+      setSelectedDemo(matched);
+      setContent(matched.content);
+      setContentType(matched.contentType);
+      setResult(getDemoResult(matched.id));
+      setError(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!demoParam) return;
+    const matched = DEMO_SCENARIOS.some((s) => s.id === demoParam);
+    if (matched) {
+      document.getElementById('analyze')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [demoParam]);
+
   const handleDemoSelect = (demo: DemoScenario) => {
     setSelectedDemo(demo);
     setContent(demo.content);
     setContentType(demo.contentType);
-    setResult(null);
+    setResult(getDemoResult(demo.id));
     setError(null);
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const runLiveAnalysis = async (markAsDemo = false) => {
+    if (!content.trim()) return;
     setError(null);
     setLoading(true);
-    setResult(null);
 
     try {
       const response = await fetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, contentType, isDemo: !!selectedDemo }),
+        body: JSON.stringify({ content, contentType, isDemo: markAsDemo }),
       });
 
       const data = await response.json();
@@ -49,6 +75,11 @@ export default function AnalyzeForm() {
     }
   };
 
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    await runLiveAnalysis(false);
+  };
+
   const handleContentChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setContent(e.target.value);
     if (selectedDemo) setSelectedDemo(null);
@@ -60,6 +91,9 @@ export default function AnalyzeForm() {
     setResult(null);
     setError(null);
     setSelectedDemo(null);
+    if (demoParam) {
+      router.replace('/#analyze', { scroll: false });
+    }
   };
 
   const contentTypes = [
@@ -82,7 +116,11 @@ export default function AnalyzeForm() {
       </header>
 
       {/* Demo Scenarios */}
-      <DemoScenarios scenarios={DEMO_SCENARIOS} onSelect={handleDemoSelect} selectedId={selectedDemo?.id} />
+      <DemoScenarios
+        scenarios={DEMO_SCENARIOS}
+        onSelect={handleDemoSelect}
+        selectedId={selectedDemo?.id}
+      />
 
       {/* Input Form */}
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -108,9 +146,11 @@ export default function AnalyzeForm() {
           <textarea
             value={content}
             onChange={handleContentChange}
-            placeholder={selectedDemo
-              ? `Analyzing: "${selectedDemo.title}" — edit or try your own message`
-              : 'Paste a suspicious SMS, WhatsApp message, email, or call transcript here...'}
+            placeholder={
+              selectedDemo
+                ? `Loaded demo: "${selectedDemo.title}" — edit or run live AI analysis`
+                : 'Paste a suspicious SMS, WhatsApp message, email, or call transcript here...'
+            }
             rows={6}
             maxLength={MAX_CONTENT_LENGTH}
             className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent resize-y min-h-[120px]"
@@ -123,23 +163,45 @@ export default function AnalyzeForm() {
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <button
-            type="submit"
-            disabled={loading || !content.trim()}
-            className="flex-1 min-w-[160px] bg-amber-600 hover:bg-amber-500 disabled:bg-zinc-700 disabled:cursor-not-allowed text-black font-semibold py-3 px-6 rounded-lg transition-colors"
-          >
-            {loading ? (
-              <span className="flex items-center justify-center gap-2">
-                <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                Analyzing...
-              </span>
-            ) : (
-              'Analyze Message'
-            )}
-          </button>
+          {selectedDemo ? (
+            <button
+              type="button"
+              onClick={() => runLiveAnalysis(false)}
+              disabled={loading || !content.trim()}
+              className="flex-1 min-w-[180px] bg-amber-600 hover:bg-amber-500 disabled:bg-zinc-700 disabled:cursor-not-allowed text-black font-semibold py-3 px-6 rounded-lg transition-colors"
+            >
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  Running Live AI...
+                </span>
+              ) : (
+                'Run live AI analysis'
+              )}
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={loading || !content.trim()}
+              className="flex-1 min-w-[160px] bg-amber-600 hover:bg-amber-500 disabled:bg-zinc-700 disabled:cursor-not-allowed text-black font-semibold py-3 px-6 rounded-lg transition-colors"
+            >
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  Analyzing...
+                </span>
+              ) : (
+                'Analyze Message'
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleClear}
@@ -157,13 +219,13 @@ export default function AnalyzeForm() {
         )}
 
         {selectedDemo && (
-          <div className="p-3 bg-amber-900/30 border border-amber-700 rounded-lg text-amber-300 text-sm">
-            <strong>Demo Mode:</strong> Analyzing &ldquo;{selectedDemo.title}&rdquo; — results will be labeled as demonstration.
+          <div className="p-3 bg-amber-900/30 border border-amber-700 rounded-lg text-amber-200 text-sm">
+            <strong>Demonstration result:</strong> Showing precomputed output for &ldquo;{selectedDemo.title}&rdquo; (works offline, no external API).
           </div>
         )}
 
         <p className="text-xs text-zinc-500">
-          <strong>Privacy:</strong> Messages are analyzed server-side via NVIDIA NIM. We do not store your content.
+          <strong>Privacy:</strong> Live analysis runs server-side via NVIDIA NIM with deterministic rule fallback. We do not store your content.
           <br />
           <strong>Redact sensitive data</strong> (Aadhaar, PAN, bank accounts, OTPs, passwords) before submitting.
         </p>

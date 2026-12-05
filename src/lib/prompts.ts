@@ -112,9 +112,9 @@ export const DEMO_SCENARIOS = [
   },
   {
     id: 'legitimate-bank',
-    title: 'Legitimate Bank Notification',
-    description: 'Real bank informational message (no action required)',
-    content: `Dear Customer, Your HDFC Bank account ending in 4521 has been credited with ₹15,000 on 05-Dec-2026 10:30 AM via UPI from RAMESH KUMAR. Available balance: ₹45,230. No action required. For queries, visit netbanking.hdfcbank.com or call 1800-202-6161.`,
+    title: 'Legitimate Bank OTP Alert',
+    description: 'Genuine transactional OTP alert warning not to share the code',
+    content: `Dear Customer, Your OTP for HDFC Bank account ending in 4521 transaction of ₹4,500 at BigBasket is 849201. Do not share this OTP with anyone. If you did not initiate this transaction, call 1800-202-6161 or visit https://www.hdfcbank.com immediately.`,
     contentType: 'sms' as const,
     expectedRiskLevel: 'NO STRONG INDICATORS DETECTED' as const,
     category: 'Legitimate Transactional Notification',

@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import Link from 'next/link';
 import AnalyzeForm from '@/components/AnalyzeForm';
 import PauseProtocol from '@/components/PauseProtocol';
@@ -70,7 +71,7 @@ export default function HomePage() {
                 {DEMO_SCENARIOS.map((scenario) => (
                   <Link
                     key={scenario.id}
-                    href={`/#analyze?demo=${scenario.id}`}
+                    href={`/?demo=${scenario.id}#analyze`}
                     className={`group relative p-4 rounded-xl border-2 transition-all ${
                       scenario.expectedRiskLevel === 'HIGH CONCERN'
                         ? 'border-red-700/50 bg-red-900/10 hover:border-red-500'
@@ -123,7 +124,9 @@ export default function HomePage() {
         {/* Analyzer Section */}
         <section id="analyze" className="py-16 px-4 sm:px-6 lg:px-8" aria-labelledby="analyze-heading">
           <div className="max-w-4xl mx-auto">
-            <AnalyzeForm />
+            <Suspense fallback={<div className="card text-zinc-400 text-sm">Loading analyzer...</div>}>
+              <AnalyzeForm />
+            </Suspense>
           </div>
         </section>
 
