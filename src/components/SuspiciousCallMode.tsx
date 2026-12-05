@@ -239,10 +239,10 @@ export default function SuspiciousCallMode() {
             </div>
 
             {/* Immediate Official Channels */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
               <a
                 href="tel:1930"
-                className="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-base transition-colors focus:outline-none focus:ring-4 focus:ring-white"
+                className="text-center px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-base transition-colors focus:outline-none focus:ring-4 focus:ring-white"
               >
                 Call 1930 (Cyber Helpline)
               </a>
@@ -250,14 +250,14 @@ export default function SuspiciousCallMode() {
                 href={OFFICIAL_PORTAL_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white font-semibold text-base transition-colors focus:outline-none focus:ring-4 focus:ring-amber-400"
+                className="text-center px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white font-semibold text-base transition-colors focus:outline-none focus:ring-4 focus:ring-amber-400"
               >
                 Report at cybercrime.gov.in
               </a>
               <button
                 type="button"
                 onClick={handleReset}
-                className="px-5 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-medium text-base transition-colors focus:outline-none focus:ring-4 focus:ring-amber-400"
+                className="text-center px-5 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-medium text-base transition-colors focus:outline-none focus:ring-4 focus:ring-amber-400"
               >
                 Check Another Call
               </button>

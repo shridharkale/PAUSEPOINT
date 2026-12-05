@@ -9,6 +9,8 @@ export default function PauseProtocol() {
       color: 'red',
       bgColor: 'bg-red-900/30 border-red-700',
       textColor: 'text-red-200',
+      bodyColor: 'text-red-100',
+      listColor: 'text-red-100/90',
       gradientClass: 'via-red-600/10',
       watermarkClass: 'text-red-500',
       description: 'Do not transfer money. Do not share OTPs, PINs, passwords, or personal documents. Do not click links in the message. Do not stay on the call under pressure. Do not act while emotional or rushed.',
@@ -26,6 +28,8 @@ export default function PauseProtocol() {
       color: 'amber',
       bgColor: 'bg-amber-900/30 border-amber-700',
       textColor: 'text-amber-200',
+      bodyColor: 'text-amber-100',
+      listColor: 'text-amber-100/90',
       gradientClass: 'via-amber-600/10',
       watermarkClass: 'text-amber-500',
       description: 'Independently confirm the identity and claim using trusted contact details — NOT the ones provided in the suspicious message.',
@@ -44,6 +48,8 @@ export default function PauseProtocol() {
       color: 'green',
       bgColor: 'bg-green-900/30 border-green-700',
       textColor: 'text-green-200',
+      bodyColor: 'text-green-100',
+      listColor: 'text-green-100/90',
       gradientClass: 'via-green-600/10',
       watermarkClass: 'text-green-500',
       description: 'Contact a trusted person, your bank, or official reporting channels. Report the attempt even if you didn\'t lose money.',
@@ -80,10 +86,10 @@ export default function PauseProtocol() {
                   <p className="text-xs uppercase tracking-wider opacity-70">Step {steps.indexOf(step) + 1} of 3</p>
                 </div>
               </div>
-              <p className={`${step.textColor}/90 mb-5 leading-relaxed`}>{step.description}</p>
+              <p className={`${step.bodyColor} mb-5 leading-relaxed`}>{step.description}</p>
               <ul className="space-y-2" role="list">
                 {step.examples.map((example, idx) => (
-                  <li key={idx} className={`flex items-start gap-2 ${step.textColor}/80 text-sm`}>
+                  <li key={idx} className={`flex items-start gap-2 ${step.listColor} text-sm`}>
                     <svg className="flex-shrink-0 w-4 h-4 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                     </svg>

@@ -53,12 +53,12 @@ export default function DemoScenarios({ scenarios, onSelect, selectedId }: DemoS
             }`}
             aria-pressed={selectedId === scenario.id}
           >
-            <div className="flex items-start justify-between gap-2 mb-2">
+            <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
               <h5 className="font-semibold text-white group-hover:text-amber-300 transition-colors">
                 {scenario.title}
               </h5>
               <span
-                className={`shrink-0 px-2 py-0.5 text-[11px] rounded font-mono ${
+                className={`shrink-0 px-2 py-0.5 text-[11px] rounded font-mono border ${
                   scenario.expectedRiskLevel === 'HIGH CONCERN'
                     ? 'bg-red-900/50 text-red-300 border-red-700'
                     : scenario.expectedRiskLevel === 'NEEDS VERIFICATION'

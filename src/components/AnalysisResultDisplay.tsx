@@ -76,14 +76,14 @@ export default function AnalysisResultDisplay({ result }: AnalysisResultDisplayP
               <div key={idx} className="bg-zinc-800/50 rounded-lg p-4 border border-zinc-700">
                 <div className="flex items-start gap-3">
                   <span className="text-2xl" aria-hidden="true">{TACTIC_ICONS[sign.tactic] || '🔍'}</span>
-                  <div className="flex-1">
-                    <dt className="font-semibold text-white flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <dt className="font-semibold text-white flex flex-wrap items-center gap-2">
                       {sign.tactic}
                       <span className="text-xs px-2 py-0.5 bg-zinc-700 rounded text-zinc-400 font-mono">TACTIC</span>
                     </dt>
                     <dd className="mt-2 text-zinc-300">
-                      <p className="font-mono text-sm bg-zinc-900 px-2 py-1 rounded">{sign.evidence}</p>
-                      <p className="mt-1 text-sm">{sign.explanation}</p>
+                      <p className="font-mono text-sm bg-zinc-900 px-2.5 py-1.5 rounded [overflow-wrap:anywhere]">{sign.evidence}</p>
+                      <p className="mt-1.5 text-sm leading-relaxed">{sign.explanation}</p>
                     </dd>
                   </div>
                 </div>
@@ -99,7 +99,7 @@ export default function AnalysisResultDisplay({ result }: AnalysisResultDisplayP
           <h4 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider mb-3">Exact Evidence Quotes</h4>
           <ul className="space-y-2">
             {result.evidence.map((quote, idx) => (
-              <li key={idx} className="font-mono text-sm bg-zinc-800 px-3 py-2 rounded border border-zinc-700 text-zinc-200">
+              <li key={idx} className="font-mono text-sm bg-zinc-800 px-3 py-2 rounded border border-zinc-700 text-zinc-200 [overflow-wrap:anywhere]">
                 &ldquo;{quote}&rdquo;
               </li>
             ))}
@@ -153,7 +153,7 @@ export default function AnalysisResultDisplay({ result }: AnalysisResultDisplayP
                 <span className="flex-shrink-0 w-7 h-7 rounded-full bg-green-600 text-black font-bold text-sm flex items-center justify-center">
                   {action.step}
                 </span>
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium text-white">{action.action}</p>
                   <p className="text-xs text-zinc-400 mt-0.5">{action.reason}</p>
                 </div>
@@ -221,9 +221,9 @@ export default function AnalysisResultDisplay({ result }: AnalysisResultDisplayP
             <svg className="w-5 h-5 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
             </svg>
-            <div>
+            <div className="min-w-0">
               <p className="font-medium text-white">Cyber Crime Reporting Portal</p>
-              <a href={OFFICIAL_PORTAL_URL} target="_blank" rel="noopener noreferrer" className="text-blue-300 hover:underline font-mono text-sm">
+              <a href={OFFICIAL_PORTAL_URL} target="_blank" rel="noopener noreferrer" className="text-blue-300 hover:underline font-mono text-sm break-all">
                 {OFFICIAL_PORTAL_URL}
               </a>
             </div>

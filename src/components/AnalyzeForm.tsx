@@ -152,12 +152,12 @@ export default function AnalyzeForm() {
             onChange={handleContentChange}
             placeholder={
               selectedDemo
-                ? `Loaded demo: "${selectedDemo.title}" — edit or run live AI analysis`
+                ? `Loaded example: "${selectedDemo.title}" — edit or run live AI analysis`
                 : 'Paste a suspicious SMS, WhatsApp message, email, or call transcript here...'
             }
             rows={6}
             maxLength={MAX_CONTENT_LENGTH}
-            className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-4 py-3 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent resize-y min-h-[120px]"
+            className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-4 pt-3 pb-7 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent resize-y min-h-[120px]"
             aria-describedby="content-hint"
             disabled={loading}
           />
