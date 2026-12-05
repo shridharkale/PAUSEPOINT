@@ -33,12 +33,12 @@ export default function DemoScenarios({ scenarios, onSelect, selectedId }: DemoS
           <svg className="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
           </svg>
-          Try Demo Scenarios
+          Try an example
         </h4>
-        <span className="text-xs text-zinc-500">{scenarios.length} scenarios</span>
+        <span className="text-xs text-zinc-500">{scenarios.length} examples</span>
       </div>
-      <p className="text-xs text-zinc-500 mb-4">
-        Click any scenario to load it into the analyzer. Results are labeled as demonstrations.
+      <p className="text-xs text-zinc-400 mb-4">
+        Pick an example to see how PAUSEPOINT reads a message. Results are labeled as demonstrations.
       </p>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {scenarios.map((scenario) => (
@@ -58,7 +58,7 @@ export default function DemoScenarios({ scenarios, onSelect, selectedId }: DemoS
                 {scenario.title}
               </h5>
               <span
-                className={`px-2 py-0.5 text-xs rounded font-mono ${
+                className={`shrink-0 px-2 py-0.5 text-[11px] rounded font-mono ${
                   scenario.expectedRiskLevel === 'HIGH CONCERN'
                     ? 'bg-red-900/50 text-red-300 border-red-700'
                     : scenario.expectedRiskLevel === 'NEEDS VERIFICATION'

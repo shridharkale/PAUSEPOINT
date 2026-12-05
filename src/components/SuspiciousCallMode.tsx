@@ -122,7 +122,7 @@ export default function SuspiciousCallMode() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-zinc-800 pb-4">
         <div>
           <span className="inline-block px-2.5 py-1 rounded bg-amber-500 text-black font-bold text-xs uppercase tracking-wider mb-2">
-            Instant Tap-Only Mode • No AI Delay
+            Tap-Only Triage • No AI Delay
           </span>
           <h2 id="call-check-heading" className="text-2xl sm:text-3xl font-bold text-white">
             Are you on a suspicious call right now?

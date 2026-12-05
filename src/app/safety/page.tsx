@@ -21,7 +21,7 @@ export default function SafetyPage() {
           <p>
             Guidance based on: CERT-In AI Awareness Booklet NCSAM 2026, RBI Cyber Fraud Guidance, CBI Advisories, PMO &ldquo;Ruko, Socho, Action Lo&rdquo;
           </p>
-          <p className="mt-1">Not a government service. Educational/demo purposes only.</p>
+          <p className="mt-1">Not a government service. PAUSEPOINT is for awareness and does not replace official guidance.</p>
         </div>
       </footer>
     </div>
